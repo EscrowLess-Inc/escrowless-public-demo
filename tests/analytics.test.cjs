@@ -188,6 +188,17 @@ assert.equal(safeSandbox.window.fetch('/api/contact', { method: 'POST' }), '/api
 assert.throws(() => safeSandbox.window.fetch('https://untrusted.example/', { method: 'POST' }), /disabled/);
 assert.throws(() => testSafety(true), /safety configuration is invalid/);
 
+const indexHtml = fs.readFileSync(root + 'index.html', 'utf8');
+const notFoundHtml = fs.readFileSync(root + '404.html', 'utf8');
+const vercelConfig = JSON.parse(fs.readFileSync(root + 'vercel.json', 'utf8'));
+const headers = vercelConfig.headers[0].headers;
+const csp = headers.find((header) => header.key === 'Content-Security-Policy').value;
+assert.match(indexHtml, /frame-src 'self'/);
+assert.match(csp, /script-src [^;]*https:\/\/www\.googletagmanager\.com/);
+assert.match(csp, /connect-src [^;]*https:\/\/\*\.google-analytics\.com/);
+assert.match(csp, /frame-ancestors 'self'/);
+assert.doesNotMatch(notFoundHtml, /analytics\.js/);
+
 async function testContactOutcome(ok) {
   const start = app.indexOf('async function submitContactMessage() {');
   const end = app.indexOf('\nfunction renderOfferProperty()', start);
