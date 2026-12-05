@@ -1,7 +1,10 @@
 "use strict";
 
 (() => {
-  if (window.parent === window || !["escrowless.net", "www.escrowless.net"].includes(location.hostname)) return;
+  const previewTest = location.hash === "#analytics-test" &&
+    /^escrowless-public-demo-live-[a-z0-9-]+\.vercel\.app$/.test(location.hostname);
+  if (window.parent === window ||
+      (!["escrowless.net", "www.escrowless.net"].includes(location.hostname) && !previewTest)) return;
 
   const measurementId = "G-FKN32WM916";
   const allowedReferrers = new Set([
@@ -29,6 +32,7 @@
         page_referrer: referrer,
         allow_google_signals: false,
         allow_ad_personalization_signals: false,
+        ...(previewTest ? { debug_mode: true } : {}),
         ...(event.data.otherReferral === true && !referrer
           ? { campaign_source: "other_referral", campaign_medium: "referral" }
           : {}),

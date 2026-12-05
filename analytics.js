@@ -3,7 +3,9 @@
 (() => {
   const allowedHosts = new Set(["escrowless.net", "www.escrowless.net"]);
   const allowedPaths = new Set(["/", "/index.html", "/index"]);
-  if (!allowedHosts.has(location.hostname) || !allowedPaths.has(location.pathname)) return;
+  const previewTest = location.hash === "#analytics-test" &&
+    /^escrowless-public-demo-live-[a-z0-9-]+\.vercel\.app$/.test(location.hostname);
+  if ((!allowedHosts.has(location.hostname) && !previewTest) || !allowedPaths.has(location.pathname)) return;
 
   let frame;
   let ready = false;
@@ -53,7 +55,7 @@
     frame.hidden = true;
     frame.title = "Public demo visit measurement";
     frame.referrerPolicy = "no-referrer";
-    frame.src = "/analytics-frame.html";
+    frame.src = previewTest ? "/analytics-frame.html#analytics-test" : "/analytics-frame.html";
     document.body.appendChild(frame);
   }
 

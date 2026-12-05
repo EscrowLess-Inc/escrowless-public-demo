@@ -30,6 +30,18 @@ const parentDocument = {
   body: { appendChild: () => {} },
 };
 const childDocument = { createElement: () => ({}), head: { appendChild: (el) => { scripts.push(el.src); } } };
+
+function previewFrameCount(hostname, hash) {
+  let count = 0;
+  const previewWindow = { addEventListener() {} };
+  const previewLocation = { hostname, hash, pathname: '/', origin: `https://${hostname}` };
+  const doc = { createElement: () => ({}), body: { appendChild() { count += 1; } } };
+  vm.runInNewContext(parentSource, { window: previewWindow, location: previewLocation, document: doc, URL, Set, Map });
+  return count;
+}
+assert.equal(previewFrameCount('escrowless-public-demo-live-git-test-escrow-less.vercel.app', ''), 0);
+assert.equal(previewFrameCount('escrowless-public-demo-live-git-test-escrow-less.vercel.app', '#analytics-test'), 1);
+assert.equal(previewFrameCount('not-escrowless.vercel.app', '#analytics-test'), 0);
 parentWindow.postMessage = (data, origin) => parentListeners.message({ origin, source: childWindow, data });
 childWindow.postMessage = (data, origin) => {
   childListeners.message({ origin, source: parentWindow, data });
