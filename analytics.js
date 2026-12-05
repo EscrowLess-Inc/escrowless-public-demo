@@ -23,13 +23,20 @@
     ["instagram.com", "https://www.instagram.com/"],
     ["www.youtube.com", "https://www.youtube.com/"],
     ["youtube.com", "https://www.youtube.com/"],
+    ["x.com", "https://x.com/"],
+    ["twitter.com", "https://x.com/"],
+    ["www.reddit.com", "https://www.reddit.com/"],
+    ["reddit.com", "https://www.reddit.com/"],
   ]);
 
-  function safeReferrer() {
+  function safeReferral() {
     try {
-      return referrers.get(new URL(document.referrer).hostname.toLowerCase()) || "";
+      const hostname = new URL(document.referrer).hostname.toLowerCase();
+      if (allowedHosts.has(hostname)) return { referrer: "", otherReferral: false };
+      const referrer = referrers.get(hostname) || "";
+      return { referrer, otherReferral: !referrer };
     } catch {
-      return "";
+      return { referrer: "", otherReferral: false };
     }
   }
 
@@ -40,7 +47,7 @@
   window.addEventListener("message", (event) => {
     if (event.origin !== location.origin || event.source !== frame?.contentWindow || event.data?.type !== "analytics-ready") return;
     ready = true;
-    send("analytics-start", { referrer: safeReferrer() });
+    send("analytics-start", safeReferral());
     if (pendingLaunch) {
       pendingLaunch = false;
       send("demo-open");

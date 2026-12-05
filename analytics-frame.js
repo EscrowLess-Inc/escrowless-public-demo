@@ -7,7 +7,7 @@
   const allowedReferrers = new Set([
     "https://www.google.com/", "https://www.bing.com/", "https://duckduckgo.com/",
     "https://www.linkedin.com/", "https://www.facebook.com/", "https://www.instagram.com/",
-    "https://www.youtube.com/",
+    "https://www.youtube.com/", "https://x.com/", "https://www.reddit.com/",
   ]);
   let started = false;
   window.dataLayer = window.dataLayer || [];
@@ -26,6 +26,9 @@
         page_referrer: referrer,
         allow_google_signals: false,
         allow_ad_personalization_signals: false,
+        ...(event.data.otherReferral === true && !referrer
+          ? { campaign_source: "other_referral", campaign_medium: "referral" }
+          : {}),
       });
       window.gtag("event", "page_view");
       const script = document.createElement("script");

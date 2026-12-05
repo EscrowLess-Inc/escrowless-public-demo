@@ -47,6 +47,27 @@ assert.equal(config.page_location, 'https://escrowless.net/');
 assert.equal(config.page_title, 'EscrowLess public demo');
 assert.equal(config.page_referrer, 'https://www.google.com/');
 assert.equal(JSON.stringify(calls).includes('PRIVATE_FORM_DATA'), false);
+
+function captureReferral(referrer) {
+  const listeners = {};
+  const messages = [];
+  const isolatedChild = { postMessage: (data) => messages.push(data) };
+  const isolatedWindow = { addEventListener: (type, fn) => { listeners[type] = fn; } };
+  const isolatedDocument = {
+    referrer,
+    createElement: () => ({ contentWindow: isolatedChild }),
+    body: { appendChild() {} },
+  };
+  vm.runInNewContext(parentSource, { window: isolatedWindow, location, document: isolatedDocument, URL, Set, Map });
+  listeners.message({ origin: location.origin, source: isolatedChild, data: { type: 'analytics-ready' } });
+  return messages[0];
+}
+const unknownReferral = captureReferral('https://private-name.example/search?email=private@example.test');
+assert.equal(unknownReferral.referrer, '');
+assert.equal(unknownReferral.otherReferral, true);
+assert.equal(JSON.stringify(unknownReferral).includes('private'), false);
+assert.equal(captureReferral('').otherReferral, false);
+assert.equal(captureReferral('https://www.escrowless.net/anything').otherReferral, false);
 parentWindow.EscrowLessAnalytics.demoOpen();
 parentWindow.EscrowLessAnalytics.demoOpen();
 assert.equal(calls.filter((x) => x[0] === 'event' && x[1] === 'demo_open').length, 1);

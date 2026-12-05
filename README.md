@@ -14,7 +14,7 @@ frame is removed before the application opens other views or agreements. The
 reported page URL and title are fixed; query strings, form values, transaction
 details, property addresses, and agreement contents are not passed to the
 frame. Only a small allowlist of major referring sites is passed as a source;
-other referrals are omitted to avoid sharing potentially sensitive URLs.
+other external sources are grouped as `other_referral` without their URLs.
 
 Disable automatic history-based page views and other Enhanced Measurement
 events for this stream before enabling the tag, to avoid duplicate or
