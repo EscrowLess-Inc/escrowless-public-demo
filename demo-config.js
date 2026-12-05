@@ -23,7 +23,7 @@ window.ESCROWLESS_CONFIG = Object.freeze({
     bindingContracts: false,
     supabase: false,
     externalApis: false,
-    analytics: false,
+    analytics: true,
   }),
   productionCapabilities: Object.freeze({
     realOffers: false,
