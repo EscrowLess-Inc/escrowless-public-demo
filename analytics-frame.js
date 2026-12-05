@@ -10,19 +10,22 @@
     "https://www.youtube.com/", "https://x.com/", "https://www.reddit.com/",
   ]);
   let started = false;
+  let context = "";
   window.dataLayer = window.dataLayer || [];
   window.gtag = function () { window.dataLayer.push(arguments); };
 
   window.addEventListener("message", (event) => {
     if (event.origin !== location.origin || event.source !== window.parent) return;
     if (event.data?.type === "analytics-start" && !started) {
+      if (!["landing", "contact-success"].includes(event.data.context)) return;
       started = true;
+      context = event.data.context;
       const referrer = allowedReferrers.has(event.data.referrer) ? event.data.referrer : "";
       window.gtag("js", new Date());
       window.gtag("config", measurementId, {
         send_page_view: false,
-        page_location: "https://escrowless.net/",
-        page_title: "EscrowLess public demo",
+        page_location: context === "landing" ? "https://escrowless.net/" : "https://escrowless.net/contact",
+        page_title: context === "landing" ? "EscrowLess public demo" : "EscrowLess contact",
         page_referrer: referrer,
         allow_google_signals: false,
         allow_ad_personalization_signals: false,
@@ -30,13 +33,13 @@
           ? { campaign_source: "other_referral", campaign_medium: "referral" }
           : {}),
       });
-      window.gtag("event", "page_view");
+      if (context === "landing") window.gtag("event", "page_view");
       const script = document.createElement("script");
       script.async = true;
       script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
       document.head.appendChild(script);
     }
-    if (event.data?.type === "demo-open" && started) {
+    if (event.data?.type === "demo-open" && started && context === "landing") {
       window.gtag("get", measurementId, "session_id", (sessionId) => {
         if (!sessionId) return;
         try {
@@ -48,6 +51,9 @@
           // Do not risk counting the same visit twice if storage is unavailable.
         }
       });
+    }
+    if (event.data?.type === "inquiry" && started && context === "contact-success") {
+      window.gtag("event", "inquiry");
     }
   });
 

@@ -1963,6 +1963,7 @@ async function submitContactMessage() {
     });
     $("#contactConsent").checked = false;
     resetTurnstileWidget();
+    window.EscrowLessAnalytics?.inquiry();
   } catch {
     audit("contact.message.failed", { category: topic }, "failed");
     resetTurnstileWidget();
@@ -3288,6 +3289,7 @@ document.addEventListener("click", (event) => {
 });
 
 $("#roleSelect").addEventListener("change", (event) => {
+  window.EscrowLessAnalytics?.stop();
   demoState.role = event.target.value;
   audit("role.changed", { role: demoState.role });
   renderRoleWorkspace();

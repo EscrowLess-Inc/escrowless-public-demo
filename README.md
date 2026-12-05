@@ -9,8 +9,9 @@ session ID and browser storage are available. In Google Analytics, compare
 sessions containing `demo_open` with all sessions to calculate the demo-open
 rate; raw event counts are not a substitute for a session-based report.
 
-The tag runs inside a same-origin frame only on the public landing page. The
-frame is removed before the application opens other views or agreements. The
+The tag runs inside a same-origin frame on the public landing page, and after a
+successful contact submission. The frame is removed before the application
+opens other views or agreements. The
 reported page URL and title are fixed; query strings, form values, transaction
 details, property addresses, and agreement contents are not passed to the
 frame. Only a small allowlist of major referring sites is passed as a source;
@@ -21,8 +22,9 @@ events for this stream before enabling the tag, to avoid duplicate or
 unintended events. Also disable user-provided data capabilities in the Google
 tag settings and user-provided data collection in the Google Analytics
 property. Confirm linked destinations and consent settings before publishing.
-No `inquiry` event is sent for a mere contact form visit;
-this implementation does not currently report contact submissions to Google.
+An `inquiry` event is sent only after the contact endpoint reports success and
+the contact fields are cleared; opening the form or a failed submission does
+not generate an `inquiry` event.
 Google Analytics uses cookies and may be blocked by browser settings. Before
 publishing, verify the actual production deployment, consent requirements and
 Google-bound requests in a real browser.

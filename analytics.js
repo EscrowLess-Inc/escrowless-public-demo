@@ -8,6 +8,8 @@
   let frame;
   let ready = false;
   let pendingLaunch = false;
+  let pendingInquiries = 0;
+  let frameContext = "landing";
   const referrers = new Map([
     ["google.com", "https://www.google.com/"],
     ["www.google.com", "https://www.google.com/"],
@@ -44,22 +46,33 @@
     frame?.contentWindow?.postMessage({ type, ...extra }, location.origin);
   }
 
+  function createFrame(context) {
+    if (frame) return;
+    frameContext = context;
+    frame = document.createElement("iframe");
+    frame.hidden = true;
+    frame.title = "Public demo visit measurement";
+    frame.referrerPolicy = "no-referrer";
+    frame.src = "/analytics-frame.html";
+    document.body.appendChild(frame);
+  }
+
   window.addEventListener("message", (event) => {
     if (event.origin !== location.origin || event.source !== frame?.contentWindow || event.data?.type !== "analytics-ready") return;
     ready = true;
-    send("analytics-start", safeReferral());
+    const referral = frameContext === "landing" ? safeReferral() : { referrer: "", otherReferral: false };
+    send("analytics-start", { ...referral, context: frameContext });
     if (pendingLaunch) {
       pendingLaunch = false;
       send("demo-open");
     }
+    while (pendingInquiries > 0) {
+      pendingInquiries -= 1;
+      send("inquiry");
+    }
   });
 
-  frame = document.createElement("iframe");
-  frame.hidden = true;
-  frame.title = "Public demo visit measurement";
-  frame.referrerPolicy = "no-referrer";
-  frame.src = "/analytics-frame.html";
-  document.body.appendChild(frame);
+  createFrame("landing");
 
   window.EscrowLessAnalytics = Object.freeze({
     demoOpen() {
@@ -67,11 +80,22 @@
       if (ready) send("demo-open");
       else pendingLaunch = true;
     },
+    inquiry() {
+      try {
+        if (!document.querySelector("#contactView")?.classList.contains("active")) return;
+        createFrame("contact-success");
+        if (ready) send("inquiry");
+        else pendingInquiries += 1;
+      } catch {
+        // Analytics failures must never change contact delivery behavior.
+      }
+    },
     stop() {
       frame?.remove();
       frame = null;
       ready = false;
       pendingLaunch = false;
+      pendingInquiries = 0;
     },
   });
 })();

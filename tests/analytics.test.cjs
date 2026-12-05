@@ -82,6 +82,22 @@ const groupedConfig = captureConfig(unknownReferral);
 assert.equal(groupedConfig.campaign_source, 'other_referral');
 assert.equal(groupedConfig.campaign_medium, 'referral');
 assert.equal(JSON.stringify(groupedConfig).includes('private'), false);
+
+function captureContactEvents() {
+  const handlers = {};
+  const parent = { postMessage() {} };
+  const child = { parent, dataLayer: [], addEventListener: (type, fn) => { handlers[type] = fn; } };
+  const doc = { createElement: () => ({}), head: { appendChild() {} } };
+  vm.runInNewContext(childSource, { window: child, location, document: doc, localStorage, Date, Set });
+  const message = (type) => handlers.message({ origin: location.origin, source: parent, data: { type, context: 'contact-success' } });
+  message('analytics-start');
+  assert.equal(child.dataLayer.filter((entry) => entry[0] === 'event').length, 0);
+  message('demo-open');
+  assert.equal(child.dataLayer.filter((entry) => entry[0] === 'event').length, 0);
+  message('inquiry');
+  return child.dataLayer.filter((entry) => entry[0] === 'event').map((entry) => Array.from(entry));
+}
+assert.deepEqual(captureContactEvents(), [['event', 'inquiry']]);
 parentWindow.EscrowLessAnalytics.demoOpen();
 parentWindow.EscrowLessAnalytics.demoOpen();
 assert.equal(calls.filter((x) => x[0] === 'event' && x[1] === 'demo_open').length, 1);
@@ -95,6 +111,37 @@ parentWindow.EscrowLessAnalytics.stop();
 parentWindow.EscrowLessAnalytics.demoOpen();
 assert.equal(removed, true);
 assert.equal(calls.filter((x) => x[0] === 'event' && x[1] === 'demo_open').length, 2);
+
+function testInquiryBoundary() {
+  const handlers = {};
+  const messages = [];
+  const frames = [];
+  let contactActive = false;
+  const parent = { addEventListener: (type, fn) => { handlers[type] = fn; } };
+  const doc = {
+    referrer: '',
+    querySelector: () => ({ classList: { contains: () => contactActive } }),
+    createElement: () => {
+      const child = { postMessage: (data) => messages.push(data) };
+      const newFrame = { contentWindow: child, remove() {} };
+      frames.push(newFrame);
+      return newFrame;
+    },
+    body: { appendChild() {} },
+  };
+  vm.runInNewContext(parentSource, { window: parent, location, document: doc, URL, Set, Map });
+  parent.EscrowLessAnalytics.stop();
+  parent.EscrowLessAnalytics.inquiry();
+  assert.equal(frames.length, 1);
+  contactActive = true;
+  parent.EscrowLessAnalytics.inquiry();
+  assert.equal(frames.length, 2);
+  handlers.message({ origin: location.origin, source: frames[1].contentWindow, data: { type: 'analytics-ready' } });
+  assert.equal(messages[0].context, 'contact-success');
+  assert.equal(messages[1].type, 'inquiry');
+  assert.deepEqual(Object.keys(messages[1]), ['type']);
+}
+testInquiryBoundary();
 const app = fs.readFileSync(root + 'app.js', 'utf8');
 assert.match(app, /if \(name !== "home"\) window\.EscrowLessAnalytics\?\.stop\(\)/);
 assert.match(app, /function openAgreement[\s\S]{0,150}EscrowLessAnalytics\?\.stop\(\)/);
@@ -128,4 +175,42 @@ const safeSandbox = testSafety(false);
 assert.equal(safeSandbox.window.fetch('/api/contact', { method: 'POST' }), '/api/contact');
 assert.throws(() => safeSandbox.window.fetch('https://untrusted.example/', { method: 'POST' }), /disabled/);
 assert.throws(() => testSafety(true), /safety configuration is invalid/);
-console.log('PASS: one landing, one demo_open for two launches, sanitized referral, and tracker removal');
+
+async function testContactOutcome(ok) {
+  const start = app.indexOf('async function submitContactMessage() {');
+  const end = app.indexOf('\nfunction renderOfferProperty()', start);
+  assert(start >= 0 && end > start);
+  let inquiries = 0;
+  let inquiryArgs = -1;
+  const fields = {
+    contactName: 'Test', contactEmail: 'visitor@example.test', contactPhone: '',
+    contactTopic: 'General', contactMessage: 'Non-sensitive test', contactWebsite: '', contactBotToken: '',
+  };
+  const elements = { contactConsent: { checked: true }, contactSubmitButton: { disabled: false } };
+  const context = {
+    getFieldValue: (name) => fields[name],
+    turnstileState: { token: '' },
+    isLikelyEmail: () => true,
+    contactCategories: ['General'],
+    CONTACT_MESSAGE_MAX_LENGTH: 10000,
+    isTurnstileRequired: () => false,
+    getTurnstileSiteKey: () => '',
+    $: (selector) => elements[selector.slice(1)] || { value: '' },
+    setContactStatus() {},
+    showValidation() { throw new Error('Unexpected validation failure'); },
+    audit() {},
+    resetTurnstileWidget() {},
+    window: { EscrowLessAnalytics: { inquiry(...args) { inquiries += 1; inquiryArgs = args.length; } } },
+    fetch: async () => ({ ok, json: async () => ({ ok }) }),
+  };
+  vm.runInNewContext(app.slice(start, end), context);
+  await context.submitContactMessage();
+  assert.equal(inquiries, ok ? 1 : 0);
+  if (ok) assert.equal(inquiryArgs, 0);
+}
+Promise.all([testContactOutcome(true), testContactOutcome(false)]).then(() => {
+  console.log('PASS: session deduplication, referral privacy, tracker removal, and success-only inquiries');
+}).catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
