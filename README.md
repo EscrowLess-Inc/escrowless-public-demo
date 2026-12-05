@@ -18,7 +18,10 @@ other referrals are omitted to avoid sharing potentially sensitive URLs.
 
 Disable automatic history-based page views and other Enhanced Measurement
 events for this stream before enabling the tag, to avoid duplicate or
-unintended events. No `inquiry` event is sent for a mere contact form visit;
+unintended events. Also disable user-provided data capabilities in the Google
+tag settings and user-provided data collection in the Google Analytics
+property. Confirm linked destinations and consent settings before publishing.
+No `inquiry` event is sent for a mere contact form visit;
 this implementation does not currently report contact submissions to Google.
 Google Analytics uses cookies and may be blocked by browser settings. Before
 publishing, verify the actual production deployment, consent requirements and
