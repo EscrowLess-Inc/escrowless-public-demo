@@ -68,6 +68,20 @@ assert.equal(unknownReferral.otherReferral, true);
 assert.equal(JSON.stringify(unknownReferral).includes('private'), false);
 assert.equal(captureReferral('').otherReferral, false);
 assert.equal(captureReferral('https://www.escrowless.net/anything').otherReferral, false);
+
+function captureConfig(startMessage) {
+  const handlers = {};
+  const parent = { postMessage() {} };
+  const child = { parent, dataLayer: [], addEventListener: (type, fn) => { handlers[type] = fn; } };
+  const doc = { createElement: () => ({}), head: { appendChild() {} } };
+  vm.runInNewContext(childSource, { window: child, location, document: doc, localStorage, Date, Set });
+  handlers.message({ origin: location.origin, source: parent, data: startMessage });
+  return Array.from(child.dataLayer.find((entry) => entry[0] === 'config'))[2];
+}
+const groupedConfig = captureConfig(unknownReferral);
+assert.equal(groupedConfig.campaign_source, 'other_referral');
+assert.equal(groupedConfig.campaign_medium, 'referral');
+assert.equal(JSON.stringify(groupedConfig).includes('private'), false);
 parentWindow.EscrowLessAnalytics.demoOpen();
 parentWindow.EscrowLessAnalytics.demoOpen();
 assert.equal(calls.filter((x) => x[0] === 'event' && x[1] === 'demo_open').length, 1);
