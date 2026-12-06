@@ -491,8 +491,8 @@
             <p class="eyebrow">Contact EscrowLess</p>
             <h1>Questions, feedback, or partnership interest?</h1>
             <p>
-              This form sends a basic contact message to EscrowLess at info@escrowless.net.
-              It is not a secure document portal and cannot be used for transaction instructions.
+              Contact delivery is disabled in this test preview. Please do not submit
+              personal or sensitive information here.
             </p>
           </div>
           <div class="contact-grid">
@@ -560,14 +560,14 @@
               <p class="contact-status" id="contactStatus" role="status" aria-live="polite"></p>
               <div class="form-actions">
                 <button class="secondary-button cancel-button" data-view-link="home">Cancel</button>
-                <button class="primary-button" id="contactSubmitButton" data-action="submit-contact">Send message to EscrowLess</button>
+                <button class="primary-button" id="contactSubmitButton" data-action="submit-contact" disabled>Sending disabled in this test preview</button>
               </div>
             </section>
             <aside class="workspace-side">
               <section class="side-card">
                 <p class="eyebrow">Destination mailbox</p>
                 <h3>info@escrowless.net</h3>
-                <p>Every contact-form submission is routed only to this EscrowLess intake alias for now.</p>
+                <p>Contact messages are not sent from this test preview.</p>
               </section>
               <section class="side-card safety-card">
                 <p class="eyebrow">Security boundary</p>
@@ -1037,7 +1037,7 @@
 
     <footer class="site-footer">
       <strong>EscrowLess, Inc. public product demo</strong>
-      <span>Simulated transaction data only. No accounts, transaction submissions, uploads, payments, or binding contracts. The contact form can send a message; Google Analytics measures visits, demo openings, and successful contact requests.</span>
+      <span>Test preview only. Transaction submissions, uploads, payments, binding contracts, and contact delivery are disabled. Optional test analytics use a separate property.</span>
       <span>© 2026 EscrowLess, Inc.</span>
     </footer>
 
@@ -1067,13 +1067,13 @@
           This public demo cannot create accounts, store records, upload files,
           send transaction notices, process payments, generate binding contracts,
           connect to production databases, or be used for any real transaction.
-          The basic contact form may send a non-sensitive message to EscrowLess
-          at info@escrowless.net.
+          Contact delivery is disabled in this test preview. The live website
+          is not affected.
         </p>
         <p>
-          Google Analytics measures visits, demo openings, and successful
-          contact requests. Form answers and agreement contents are not included
-          in those measurements.
+          Optional Analytics testing measures visits and demo openings using a
+          separate test property. Form answers and agreement contents are not
+          included in those measurements.
         </p>
         <div class="disclosure-facts">
           <span>Mock listings</span>
@@ -1195,7 +1195,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="/api/public-config?v=1"></script>
-    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
     <script src="demo-config.js?v=10"></script>
     <script src="demo-safety.js?v=9"></script>
     <script src="sandbox-platform.js?v=7"></script>

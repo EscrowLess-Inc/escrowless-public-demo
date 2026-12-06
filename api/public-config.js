@@ -10,7 +10,8 @@ function hostFromRequest(req) {
 
 module.exports = function publicConfigHandler(req, res) {
   const host = hostFromRequest(req);
-  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
+  const turnstileSiteKey = process.env.VERCEL_ENV === "preview"
+    ? "" : process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
   const turnstileRequired = process.env.VERCEL_ENV === "production" || PRODUCTION_HOSTS.has(host);
   const previewMeasurementId = process.env.ANALYTICS_PREVIEW_MEASUREMENT_ID?.trim() || "";
   const safePreviewMeasurementId = process.env.VERCEL_ENV === "preview" &&

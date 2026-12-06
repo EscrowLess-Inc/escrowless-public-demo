@@ -67,18 +67,19 @@ assert.equal(previewFrameTarget('G-TESTPREVIEW')[0], 'https://www.googletagmanag
 function publicPreviewConfig(environment, previewId) {
   const source = fs.readFileSync(root + 'api/public-config.js', 'utf8');
   const fakeModule = { exports: {} };
-  const fakeProcess = { env: { VERCEL_ENV: environment, ANALYTICS_PREVIEW_MEASUREMENT_ID: previewId } };
+  const fakeProcess = { env: { VERCEL_ENV: environment, ANALYTICS_PREVIEW_MEASUREMENT_ID: previewId, NEXT_PUBLIC_TURNSTILE_SITE_KEY: 'test-site-key' } };
   let body = '';
   const res = { setHeader() {}, end(value) { body = value; } };
   vm.runInNewContext(source, { module: fakeModule, process: fakeProcess, Set, JSON });
   fakeModule.exports({ headers: { host: 'escrowless-public-demo-live-git-test-escrow-less.vercel.app' } }, res);
   const fakeWindow = {};
   vm.runInNewContext(body, { window: fakeWindow, Object });
-  return fakeWindow.ESCROWLESS_PUBLIC_CONFIG.analyticsPreviewMeasurementId;
+  return fakeWindow.ESCROWLESS_PUBLIC_CONFIG;
 }
-assert.equal(publicPreviewConfig('preview', 'G-TESTPREVIEW'), 'G-TESTPREVIEW');
-assert.equal(publicPreviewConfig('preview', 'G-FKN32WM916'), null);
-assert.equal(publicPreviewConfig('production', 'G-TESTPREVIEW'), null);
+assert.equal(publicPreviewConfig('preview', 'G-TESTPREVIEW').analyticsPreviewMeasurementId, 'G-TESTPREVIEW');
+assert.equal(publicPreviewConfig('preview', 'G-FKN32WM916').analyticsPreviewMeasurementId, null);
+assert.equal(publicPreviewConfig('production', 'G-TESTPREVIEW').analyticsPreviewMeasurementId, null);
+assert.equal(publicPreviewConfig('preview', 'G-TESTPREVIEW').turnstileSiteKey, null);
 parentWindow.postMessage = (data, origin) => parentListeners.message({ origin, source: childWindow, data });
 childWindow.postMessage = (data, origin) => {
   childListeners.message({ origin, source: parentWindow, data });
@@ -268,7 +269,24 @@ async function testContactOutcome(ok) {
   assert.equal(inquiries, ok ? 1 : 0);
   if (ok) assert.equal(inquiryArgs, 0);
 }
-Promise.all([testContactOutcome(true), testContactOutcome(false)]).then(() => {
+
+async function testPreviewContactDisabled() {
+  const source = fs.readFileSync(root + 'api/contact.js', 'utf8');
+  const fakeModule = { exports: {} };
+  const env = new Proxy({ VERCEL_ENV: 'preview' }, {
+    get(target, name) {
+      if (name !== 'VERCEL_ENV') throw new Error('Preview accessed a protected variable');
+      return target[name];
+    },
+  });
+  const fakeProcess = { env };
+  const response = { setHeader() {}, end(value) { this.body = JSON.parse(value); } };
+  vm.runInNewContext(source, { module: fakeModule, process: fakeProcess, require: () => ({}), Set, Map, JSON });
+  await fakeModule.exports({ method: 'POST', headers: {} }, response);
+  assert.equal(response.statusCode, 503);
+  assert.equal(response.body.ok, false);
+}
+Promise.all([testContactOutcome(true), testContactOutcome(false), testPreviewContactDisabled()]).then(() => {
   console.log('PASS: session deduplication, referral privacy, tracker removal, and success-only inquiries');
 }).catch((error) => {
   console.error(error);

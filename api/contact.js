@@ -388,6 +388,10 @@ function classifyError(error) {
 }
 
 module.exports = async function contactHandler(req, res) {
+  if (process.env.VERCEL_ENV !== "production") {
+    sendJson(res, 503, { ok: false, message: "Contact delivery is disabled in this test environment." });
+    return;
+  }
   const submissionId = createSubmissionId();
   const timestamp = new Date().toISOString();
   const clientIp = getClientIp(req);

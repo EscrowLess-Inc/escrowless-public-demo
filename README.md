@@ -41,9 +41,8 @@ This directory is the isolated, public EscrowLess demonstration environment.
 It permits temporary mock edits in browser memory so visitors can explore the
 workflow, but contains no backend, database, production Supabase connection,
 authentication, account creation, persistent storage, file upload, payment,
-escrow, or binding-contract capability. The only live backend capability is the
-server-side contact endpoint at `/api/contact`, which sends basic contact-form
-messages to `info@escrowless.net` and stores no submissions.
+escrow, or binding-contract capability. The production version has a server-side
+contact endpoint at `/api/contact`; this preview-only branch disables delivery.
 
 Public deployment: https://escrowless.net
 
