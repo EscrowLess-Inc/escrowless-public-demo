@@ -6,7 +6,8 @@
   if (window.parent === window ||
       (!["escrowless.net", "www.escrowless.net"].includes(location.hostname) && !previewTest)) return;
 
-  const measurementId = "G-FKN32WM916";
+  const productionMeasurementId = "G-FKN32WM916";
+  let measurementId = "";
   const allowedReferrers = new Set([
     "https://www.google.com/", "https://www.bing.com/", "https://duckduckgo.com/",
     "https://www.linkedin.com/", "https://www.facebook.com/", "https://www.instagram.com/",
@@ -21,6 +22,10 @@
     if (event.origin !== location.origin || event.source !== window.parent) return;
     if (event.data?.type === "analytics-start" && !started) {
       if (!["landing", "contact-success"].includes(event.data.context)) return;
+      const previewMeasurementId = String(event.data.previewMeasurementId || "");
+      if (previewTest && (!/^G-[A-Z0-9]+$/.test(previewMeasurementId) ||
+          previewMeasurementId === productionMeasurementId)) return;
+      measurementId = previewTest ? previewMeasurementId : productionMeasurementId;
       started = true;
       context = event.data.context;
       const referrer = allowedReferrers.has(event.data.referrer) ? event.data.referrer : "";

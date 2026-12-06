@@ -3,8 +3,10 @@
 (() => {
   const allowedHosts = new Set(["escrowless.net", "www.escrowless.net"]);
   const allowedPaths = new Set(["/", "/index.html", "/index"]);
+  const previewMeasurementId = String(window.ESCROWLESS_PUBLIC_CONFIG?.analyticsPreviewMeasurementId || "");
   const previewTest = location.hash === "#analytics-test" &&
-    /^escrowless-public-demo-live-[a-z0-9-]+\.vercel\.app$/.test(location.hostname);
+    /^escrowless-public-demo-live-[a-z0-9-]+\.vercel\.app$/.test(location.hostname) &&
+    /^G-[A-Z0-9]+$/.test(previewMeasurementId) && previewMeasurementId !== "G-FKN32WM916";
   if ((!allowedHosts.has(location.hostname) && !previewTest) || !allowedPaths.has(location.pathname)) return;
 
   let frame;
@@ -63,7 +65,11 @@
     if (event.origin !== location.origin || event.source !== frame?.contentWindow || event.data?.type !== "analytics-ready") return;
     ready = true;
     const referral = frameContext === "landing" ? safeReferral() : { referrer: "", otherReferral: false };
-    send("analytics-start", { ...referral, context: frameContext });
+    send("analytics-start", {
+      ...referral,
+      context: frameContext,
+      ...(previewTest ? { previewMeasurementId } : {}),
+    });
     if (pendingLaunch) {
       pendingLaunch = false;
       send("demo-open");

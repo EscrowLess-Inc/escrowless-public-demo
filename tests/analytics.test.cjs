@@ -31,17 +31,54 @@ const parentDocument = {
 };
 const childDocument = { createElement: () => ({}), head: { appendChild: (el) => { scripts.push(el.src); } } };
 
-function previewFrameCount(hostname, hash) {
+function previewFrameCount(hostname, hash, measurementId) {
   let count = 0;
-  const previewWindow = { addEventListener() {} };
+  const previewWindow = { ESCROWLESS_PUBLIC_CONFIG: { analyticsPreviewMeasurementId: measurementId }, addEventListener() {} };
   const previewLocation = { hostname, hash, pathname: '/', origin: `https://${hostname}` };
   const doc = { createElement: () => ({}), body: { appendChild() { count += 1; } } };
   vm.runInNewContext(parentSource, { window: previewWindow, location: previewLocation, document: doc, URL, Set, Map });
   return count;
 }
 assert.equal(previewFrameCount('escrowless-public-demo-live-git-test-escrow-less.vercel.app', ''), 0);
-assert.equal(previewFrameCount('escrowless-public-demo-live-git-test-escrow-less.vercel.app', '#analytics-test'), 1);
-assert.equal(previewFrameCount('not-escrowless.vercel.app', '#analytics-test'), 0);
+assert.equal(previewFrameCount('escrowless-public-demo-live-git-test-escrow-less.vercel.app', '#analytics-test'), 0);
+assert.equal(previewFrameCount('escrowless-public-demo-live-git-test-escrow-less.vercel.app', '#analytics-test', 'G-FKN32WM916'), 0);
+assert.equal(previewFrameCount('escrowless-public-demo-live-git-test-escrow-less.vercel.app', '#analytics-test', 'G-TESTPREVIEW'), 1);
+assert.equal(previewFrameCount('not-escrowless.vercel.app', '#analytics-test', 'G-TESTPREVIEW'), 0);
+
+function previewFrameTarget(previewMeasurementId) {
+  const handlers = {};
+  const targetScripts = [];
+  const parent = { postMessage() {} };
+  const child = { parent, dataLayer: [], addEventListener: (type, fn) => { handlers[type] = fn; } };
+  const previewLocation = {
+    hostname: 'escrowless-public-demo-live-git-test-escrow-less.vercel.app',
+    hash: '#analytics-test',
+    origin: 'https://escrowless-public-demo-live-git-test-escrow-less.vercel.app',
+  };
+  const doc = { createElement: () => ({}), head: { appendChild: (el) => targetScripts.push(el.src) } };
+  vm.runInNewContext(childSource, { window: child, location: previewLocation, document: doc, localStorage, Date, Set });
+  handlers.message({ origin: previewLocation.origin, source: parent, data: { type: 'analytics-start', context: 'landing', previewMeasurementId } });
+  return targetScripts;
+}
+assert.equal(previewFrameTarget('G-FKN32WM916').length, 0);
+assert.equal(previewFrameTarget('').length, 0);
+assert.equal(previewFrameTarget('G-TESTPREVIEW')[0], 'https://www.googletagmanager.com/gtag/js?id=G-TESTPREVIEW');
+
+function publicPreviewConfig(environment, previewId) {
+  const source = fs.readFileSync(root + 'api/public-config.js', 'utf8');
+  const fakeModule = { exports: {} };
+  const fakeProcess = { env: { VERCEL_ENV: environment, ANALYTICS_PREVIEW_MEASUREMENT_ID: previewId } };
+  let body = '';
+  const res = { setHeader() {}, end(value) { body = value; } };
+  vm.runInNewContext(source, { module: fakeModule, process: fakeProcess, Set, JSON });
+  fakeModule.exports({ headers: { host: 'escrowless-public-demo-live-git-test-escrow-less.vercel.app' } }, res);
+  const fakeWindow = {};
+  vm.runInNewContext(body, { window: fakeWindow, Object });
+  return fakeWindow.ESCROWLESS_PUBLIC_CONFIG.analyticsPreviewMeasurementId;
+}
+assert.equal(publicPreviewConfig('preview', 'G-TESTPREVIEW'), 'G-TESTPREVIEW');
+assert.equal(publicPreviewConfig('preview', 'G-FKN32WM916'), null);
+assert.equal(publicPreviewConfig('production', 'G-TESTPREVIEW'), null);
 parentWindow.postMessage = (data, origin) => parentListeners.message({ origin, source: childWindow, data });
 childWindow.postMessage = (data, origin) => {
   childListeners.message({ origin, source: parentWindow, data });

@@ -29,6 +29,14 @@ Google Analytics uses cookies and may be blocked by browser settings. Before
 publishing, verify the actual production deployment, consent requirements and
 Google-bound requests in a real browser.
 
+For this preview-only branch, test measurement is disabled unless a separate
+test property's public measurement ID is configured as
+`ANALYTICS_PREVIEW_MEASUREMENT_ID` in the Preview environment and the preview
+URL ends in `#analytics-test`. The production measurement ID is rejected for
+preview testing. Do not configure production email or Turnstile credentials
+for Preview; real contact delivery must remain disabled there. The preview-only
+changes must not be merged into the production analytics branch.
+
 This directory is the isolated, public EscrowLess demonstration environment.
 It permits temporary mock edits in browser memory so visitors can explore the
 workflow, but contains no backend, database, production Supabase connection,
