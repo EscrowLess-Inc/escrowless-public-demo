@@ -11,6 +11,7 @@
   ]);
   let started = false;
   let context = "";
+  let pageContext;
   window.dataLayer = window.dataLayer || [];
   window.gtag = function () { window.dataLayer.push(arguments); };
 
@@ -21,19 +22,22 @@
       started = true;
       context = event.data.context;
       const referrer = allowedReferrers.has(event.data.referrer) ? event.data.referrer : "";
-      window.gtag("js", new Date());
-      window.gtag("config", measurementId, {
-        send_page_view: false,
+      pageContext = {
         page_location: context === "landing" ? "https://escrowless.net/" : "https://escrowless.net/contact",
         page_title: context === "landing" ? "EscrowLess public demo" : "EscrowLess contact",
         page_referrer: referrer,
+      };
+      window.gtag("js", new Date());
+      window.gtag("config", measurementId, {
+        send_page_view: false,
+        ...pageContext,
         allow_google_signals: false,
         allow_ad_personalization_signals: false,
         ...(event.data.otherReferral === true && !referrer
           ? { campaign_source: "other_referral", campaign_medium: "referral" }
           : {}),
       });
-      if (context === "landing") window.gtag("event", "page_view");
+      if (context === "landing") window.gtag("event", "page_view", pageContext);
       const script = document.createElement("script");
       script.async = true;
       script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
@@ -46,14 +50,14 @@
           const key = "escrowless_demo_open_session";
           if (localStorage.getItem(key) === String(sessionId)) return;
           localStorage.setItem(key, String(sessionId));
-          window.gtag("event", "demo_open");
+          window.gtag("event", "demo_open", pageContext);
         } catch {
           // Do not risk counting the same visit twice if storage is unavailable.
         }
       });
     }
     if (event.data?.type === "inquiry" && started && context === "contact-success") {
-      window.gtag("event", "inquiry");
+      window.gtag("event", "inquiry", pageContext);
     }
   });
 
