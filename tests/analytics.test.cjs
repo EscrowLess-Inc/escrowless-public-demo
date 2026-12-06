@@ -96,6 +96,10 @@ const config = calls.find((x) => x[0] === 'config')[2];
 assert.equal(config.page_location, 'https://escrowless.net/');
 assert.equal(config.page_title, 'EscrowLess public demo');
 assert.equal(config.page_referrer, 'https://www.google.com/');
+const pageView = calls.find((x) => x[0] === 'event' && x[1] === 'page_view');
+assert.equal(pageView[2].page_location, 'https://escrowless.net/');
+assert.equal(pageView[2].page_title, 'EscrowLess public demo');
+assert.equal(pageView[2].page_referrer, 'https://www.google.com/');
 assert.equal(JSON.stringify(calls).includes('PRIVATE_FORM_DATA'), false);
 
 function captureReferral(referrer) {
@@ -147,10 +151,15 @@ function captureContactEvents() {
   message('inquiry');
   return child.dataLayer.filter((entry) => entry[0] === 'event').map((entry) => Array.from(entry));
 }
-assert.deepEqual(captureContactEvents(), [['event', 'inquiry']]);
+const contactEvents = captureContactEvents();
+assert.equal(contactEvents.length, 1);
+assert.equal(contactEvents[0][1], 'inquiry');
+assert.equal(contactEvents[0][2].page_location, 'https://escrowless.net/contact');
+assert.equal(contactEvents[0][2].page_title, 'EscrowLess contact');
 parentWindow.EscrowLessAnalytics.demoOpen();
 parentWindow.EscrowLessAnalytics.demoOpen();
 assert.equal(calls.filter((x) => x[0] === 'event' && x[1] === 'demo_open').length, 1);
+assert.equal(calls.find((x) => x[0] === 'event' && x[1] === 'demo_open')[2].page_location, 'https://escrowless.net/');
 currentSession = 123457;
 parentWindow.EscrowLessAnalytics.demoOpen();
 assert.equal(calls.filter((x) => x[0] === 'event' && x[1] === 'demo_open').length, 2);
