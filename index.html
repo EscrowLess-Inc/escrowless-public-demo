@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; connect-src 'self' https://challenges.cloudflare.com; form-action 'none'; object-src 'none'; frame-src https://challenges.cloudflare.com; child-src https://challenges.cloudflare.com; worker-src 'none'; base-uri 'none'; img-src 'self' data:; style-src 'self'; script-src 'self' https://challenges.cloudflare.com"
+      content="default-src 'self'; connect-src 'self' https://challenges.cloudflare.com; form-action 'none'; object-src 'none'; frame-src 'self' https://challenges.cloudflare.com; child-src 'self' https://challenges.cloudflare.com; worker-src 'none'; base-uri 'none'; img-src 'self' data:; style-src 'self'; script-src 'self' https://challenges.cloudflare.com"
     />
     <meta name="referrer" content="no-referrer" />
     <meta name="robots" content="noindex, nofollow" />
@@ -1021,7 +1021,7 @@
               <h1>Explore every planned module.</h1>
               <p>Open any feature to see its production purpose, role access, workflow, safeguards, and current prototype state.</p>
             </div>
-            <span class="demo-mode-badge">No network connections</span>
+            <span class="demo-mode-badge">Mock transaction providers</span>
           </div>
           <div class="feature-toolbar">
             <button class="filter active" data-action="feature-filter" data-feature-filter="all">All modules</button>
@@ -1037,7 +1037,7 @@
 
     <footer class="site-footer">
       <strong>EscrowLess, Inc. public product demo</strong>
-      <span>Simulated data only. No accounts, transmission, persistent storage, uploads, messages, payments, binding contracts, or production connections.</span>
+      <span>Simulated transaction data only. No accounts, transaction submissions, uploads, payments, or binding contracts. The contact form can send a message; Google Analytics measures visits, demo openings, and successful contact requests.</span>
       <span>© 2026 EscrowLess, Inc.</span>
     </footer>
 
@@ -1069,6 +1069,11 @@
           connect to production databases, or be used for any real transaction.
           The basic contact form may send a non-sensitive message to EscrowLess
           at info@escrowless.net.
+        </p>
+        <p>
+          Google Analytics measures visits, demo openings, and successful
+          contact requests. Form answers and agreement contents are not included
+          in those measurements.
         </p>
         <div class="disclosure-facts">
           <span>Mock listings</span>
@@ -1191,10 +1196,11 @@
 
     <script src="/api/public-config?v=1"></script>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
-    <script src="demo-config.js?v=9"></script>
-    <script src="demo-safety.js?v=8"></script>
+    <script src="demo-config.js?v=10"></script>
+    <script src="demo-safety.js?v=9"></script>
     <script src="sandbox-platform.js?v=7"></script>
     <script src="agreements.generated.js?v=7"></script>
-    <script src="app.js?v=11"></script>
+    <script src="analytics.js?v=1"></script>
+    <script src="app.js?v=12"></script>
   </body>
 </html>

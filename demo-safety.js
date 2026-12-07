@@ -6,7 +6,7 @@
   const productionCapabilities = config?.productionCapabilities || {};
   const approvalGates = config?.approvalGates || {};
   const providers = config?.providers || {};
-  const allowedBrowserFeatures = new Set(["publicContactForm"]);
+  const allowedBrowserFeatures = new Set(["publicContactForm", "analytics"]);
   const originalFetch = window.fetch?.bind(window);
 
   const hasUnexpectedEnabledFeature = Object.entries(features).some(
@@ -28,6 +28,7 @@
     config?.mockDataOnly !== true ||
     config?.allowMockProviderCalls !== true ||
     config?.allowLiveContactForm !== true ||
+    features.analytics !== true ||
     hasUnexpectedEnabledFeature ||
     Object.values(productionCapabilities).some(Boolean) ||
     Object.values(approvalGates).some(Boolean) ||

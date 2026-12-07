@@ -1,5 +1,34 @@
 # EscrowLess Public Demo
 
+## Public landing analytics
+
+The public landing page uses one Google tag for `G-FKN32WM916`. It sends a
+manual page view and a `demo_open` event when the visitor clicks "Enter the
+public demo". The event is limited to one per Google Analytics session when a
+session ID and browser storage are available. In Google Analytics, compare
+sessions containing `demo_open` with all sessions to calculate the demo-open
+rate; raw event counts are not a substitute for a session-based report.
+
+The tag runs inside a same-origin frame on the public landing page, and after a
+successful contact submission. The frame is removed before the application
+opens other views or agreements. The
+reported page URL and title are fixed; query strings, form values, transaction
+details, property addresses, and agreement contents are not passed to the
+frame. Only a small allowlist of major referring sites is passed as a source;
+other external sources are grouped as `other_referral` without their URLs.
+
+Disable automatic history-based page views and other Enhanced Measurement
+events for this stream before enabling the tag, to avoid duplicate or
+unintended events. Also disable user-provided data capabilities in the Google
+tag settings and user-provided data collection in the Google Analytics
+property. Confirm linked destinations and consent settings before publishing.
+An `inquiry` event is sent only after the contact endpoint reports success and
+the contact fields are cleared; opening the form or a failed submission does
+not generate an `inquiry` event.
+Google Analytics uses cookies and may be blocked by browser settings. Before
+publishing, verify the actual production deployment, consent requirements and
+Google-bound requests in a real browser.
+
 This directory is the isolated, public EscrowLess demonstration environment.
 It permits temporary mock edits in browser memory so visitors can explore the
 workflow, but contains no backend, database, production Supabase connection,
@@ -47,21 +76,23 @@ not a secure document portal and must not be used for sensitive financial,
 legal, identity, escrow, or transaction information.
 
 The prototype uses sample data and does not contain legally valid forms or live
-third-party integrations.
+transaction-provider integrations. The contact form uses email and Turnstile;
+Google Analytics measures the landing page.
 
 ## Safety model
 
-- `demo-config.js` applies a single fail-closed policy that denies every
-  real-world effect except the narrow live contact-form email endpoint.
+- `demo-config.js` applies a fail-closed policy for transaction features;
+  the live contact form and landing-page analytics are separate exceptions.
 - `demo-safety.js` refuses to load if the public-demo environment, mock-only
   policy, disabled feature set, or contact-form exception is changed outside
   the approved shape.
 - `sandbox-platform.js` provides mock adapter contracts and a redacted,
   in-memory audit trail without exposing internal configuration controls.
-- The Content Security Policy allows same-origin contact requests and the
-  narrow Cloudflare Turnstile script/frame endpoints needed for bot protection;
-  form actions, workers, plugins, and unrelated external connections remain blocked.
-- Transaction controls use mock data. The only mutable state exists temporarily in JavaScript memory and disappears on refresh.
+- The Content Security Policy allows same-origin contact requests, Turnstile,
+  and the isolated analytics frame and Google endpoints it uses; form actions,
+  workers, plugins, and unrelated external connections remain blocked.
+- Transaction controls use mock data held temporarily in browser memory.
+  Analytics may use cookies and browser storage for measurement.
 - Persistent top and bottom notices plus an entry dialog display the full demo disclosure.
 - The supplied buyer and seller agreement text is view-only, carries a
   conspicuous nonbinding overlay, and cannot capture or apply a signature.

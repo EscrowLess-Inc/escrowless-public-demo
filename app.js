@@ -1690,6 +1690,7 @@ function agreementSummaryItems(type) {
 function openAgreement(type, mode = "view") {
   const agreement = agreements[type];
   if (!agreement) return;
+  window.EscrowLessAnalytics?.stop();
   demoState.agreementContext = { type, mode };
   $("#agreementDialogEyebrow").textContent =
     mode === "sign" ? "Mock representation acknowledgment" : "Representative source template";
@@ -1962,6 +1963,7 @@ async function submitContactMessage() {
     });
     $("#contactConsent").checked = false;
     resetTurnstileWidget();
+    window.EscrowLessAnalytics?.inquiry();
   } catch {
     audit("contact.message.failed", { category: topic }, "failed");
     resetTurnstileWidget();
@@ -2611,6 +2613,7 @@ function renderStep() {
 function goToView(name) {
   const view = $(`#${name}View`);
   if (!view) return;
+  if (name !== "home") window.EscrowLessAnalytics?.stop();
   $$(".view").forEach((item) => item.classList.remove("active"));
   view.classList.add("active");
   $$(".nav-link").forEach((link) => {
@@ -3018,7 +3021,10 @@ document.addEventListener("click", (event) => {
     goToView("seller");
   }
   if (action === "disclosure") $("#disclosureDialog").showModal();
-  if (action === "close-disclosure") $("#disclosureDialog").close();
+  if (action === "close-disclosure") {
+    if ($("#disclosureDialog").open) window.EscrowLessAnalytics?.demoOpen();
+    $("#disclosureDialog").close();
+  }
   if (action === "close-info") $("#infoDialog").close();
   if (action === "close-buyer-intake") $("#buyerIntakeDialog").close();
   if (action === "close-agreement") $("#agreementDialog").close();
@@ -3283,6 +3289,7 @@ document.addEventListener("click", (event) => {
 });
 
 $("#roleSelect").addEventListener("change", (event) => {
+  window.EscrowLessAnalytics?.stop();
   demoState.role = event.target.value;
   audit("role.changed", { role: demoState.role });
   renderRoleWorkspace();
